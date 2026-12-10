@@ -1,72 +1,79 @@
-📸 ElBooth Studio — Creative Photobooth & 3D Sticker Editor
+# 📸 ElBooth Studio — Creative Photobooth & 3D Sticker Editor
 
-ElBooth Studio adalah aplikasi web photobooth interaktif modern berbasis browser dengan arsitektur modular yang rapi, bersih, dan tanpa memerlukan proses build (langsung kompatibel dengan GitHub Pages). Dilengkapi kamera live, 6 layout strip lucu, 8 filter warna real-time, frame bertema media sosial (Instagram, X/Twitter, YouTube, TikTok), tiket barcode, serta editor stiker vektor 3D interaktif yang dapat diekspor ke PNG HD.
+**ElBooth Studio** adalah aplikasi web photobooth kreatif dan interaktif berbasis browser yang dirancang dengan arsitektur modular yang bersih, ringan, dan siap langsung di-hosting menggunakan **GitHub Pages** tanpa memerlukan proses *build*.
 
-📁 Struktur Folder & File Repository
+Dilengkapi dengan kamera *live* WebRTC, 6 pilihan layout strip foto estetik, 8 preset filter warna real-time, template bingkai media sosial (Instagram, X/Twitter, YouTube, TikTok), tiket barcode, serta editor stiker vektor 3D glossy yang dapat diekspor menjadi gambar **PNG Resolusi Tinggi (HD)**.
 
-Proyek ini dipisahkan secara modular agar mudah dikelola dan dikembangkan:
+---
 
+## ✨ Fitur Utama
+
+### 1. 📷 Kamera Live & Sesi Beruntun Otomatis
+- **Pratinjau Webcam Langsung (`getUserMedia`)** dengan tombol *Mirror/Flip* dan garis bantu *Rule of Thirds*.
+- **Pengaturan Timer**: Mendukung mode *Instant* (`0s`), `3s`, dan `5s` dengan animasi hitung mundur dan efek *camera flash*.
+- **Mode Jepret Fleksibel**: Sesi otomatis beruntun sesuai jumlah slot layout (`1x` hingga `4x`), jepret satuan, fitur **Retake per slot**, serta tombol **Upload Foto** dari galeri perangkat.
+
+### 2. 🎞️ 6 Pilihan Layout Strip Lucu
+- **Classic Strip (`3x1`)**: Strip vertikal klasik isi 3 foto.
+- **Life4Cuts Quad (`4x1`)**: Strip vertikal panjang isi 4 foto ala photobooth Korea.
+- **Cute 2x2 Grid**: Kolase 4 kotak simetris.
+- **Polaroid Card (`1 Foto`)**: Kartu polaroid tunggal dengan area caption luas.
+- **Duo Split (`2x1`)**: Layout horizontal berdampingan isi 2 foto.
+- **Bento Collage**: Kombinasi 1 foto besar di atas dan 2 foto kecil di bawah.
+
+### 3. 🎨 8 Filter Real-Time & Penyesuaian Tone
+- **Preset Filter**: *Normal*, *Warm Film*, *Vintage Kodak*, *Soft Pastel*, *B&W Noir*, *Cool Cyber*, *Retro 90s*, dan *Golden Hour*.
+- **Kontrol Manual**: Slider *Brightness*, *Contrast*, dan *Saturation* yang diterapkan langsung ke kamera maupun hasil akhir strip.
+
+### 4. 🖼️ Frame Warna, Motif & Tema Media Sosial
+- **7 Warna Dasar & 8 Pola Bingkai**: *Polos*, *Polkadot*, *Kotak*, *Bintang*, *Hati*, *Garis*, *Confetti*, dan *Y2K Chrome*.
+- **Tema Frame Spesial**: **Instagram**, **X / Twitter**, **YouTube**, **TikTok** (lengkap dengan toggle *Light / Dark Mode* dan ikon vektor presisi), **Ticket Barcode**, serta **Pop Y2K**.
+- **Kustomisasi Teks**: Input `@username`, teks caption, 3 pilihan gaya font (*Modern*, *Script*, *Retro*), dan timestamp otomatis.
+
+### 5. ✨ Editor Stiker Vektor 3D Modern & 5 Tema UI
+- **28 Stiker Vektor 3D Glossy**: Terbagi dalam kategori *Y2K & Aesthetic*, *3D Mood & Ekspresi*, serta *Glow & Sparkles*, ditambah kolom input teks/emoji custom.
+- **Manipulasi Interaktif**: Geser posisi (*drag & drop*), ubah ukuran (*scale*), putar (*rotate*), duplikat, dan aktifkan efek **White Sticker Cut-out (`Outline: ON/OFF`)**.
+- **5 Tema Warna Website**: *Editorial Cream*, *Matcha Studio*, *Midnight Darkroom*, *Sakura Milk*, dan *Cobalt Blueprint*.
+
+---
+
+## 📁 Struktur Folder & File
+
+```text
 elbooth-studio/
-├── index.html              # Struktur utama halaman & antarmuka 3-panel studio
+├── index.html              # Struktur utama halaman & tata letak 3-panel studio
 ├── README.md               # Dokumentasi proyek dan panduan deployment GitHub
 ├── css/
-│   └── style.css           # Tema warna dinamis (CSS Variables), latar grid, & animasi
+│   └── style.css           # CSS Variables untuk 5 tema warna, latar grid, & animasi
 └── js/
     ├── config.js           # Data layout, filter warna, tema frame, & aset vektor stiker 3D
-    ├── canvas-engine.js    # Engine rendering Canvas 2D, ikon UI sosmed, & export PNG HD
-    └── app.js              # Kontrol kamera WebRTC, sesi foto beruntun, & editor stiker
+    ├── canvas-engine.js    # Engine komposisi HTML5 Canvas 2D, ikon UI sosmed, & export PNG HD
+    └── app.js              # Logika kamera WebRTC, sesi foto beruntun, & editor stiker interaktif
+```
 
+---
 
-✨ Fitur Utama
+## 🚀 Cara Menjalankan & Upload ke GitHub Pages
 
-Kamera Live & Sesi Beruntun:
+### Menjalankan Secara Lokal
+Karena menggunakan fitur kamera browser (`navigator.mediaDevices.getUserMedia`), jalankan proyek melalui server lokal (*Localhost*):
+1. Buka folder `elbooth-studio` menggunakan **VS Code**.
+2. Gunakan ekstensi **Live Server** dan klik **Go Live** pada `index.html`.
 
-Pratinjau webcam langsung (getUserMedia) dengan mode Mirror/Flip, pengaturan Timer (Instant, 3s, 5s), mode sesi otomatis, jepret satuan, Retake per slot, serta tombol Upload Foto dari galeri perangkat.
+### Mengunggah & Publikasi di GitHub Pages
+1. Buat repositori baru di GitHub dengan nama **`elbooth-studio`**.
+2. Unggah seluruh file dan folder (`index.html`, `README.md`, folder `css/`, dan folder `js/`) ke branch `main`.
+3. Masuk ke menu **Settings** $\rightarrow$ **Pages** pada repositori GitHub kamu.
+4. Pada bagian **Build and deployment**, pilih:
+   - **Source**: `Deploy from a branch`
+   - **Branch**: `main` dan folder `/ (root)`
+5. Klik **Save** dan tunggu 1–2 menit hingga website aktif dengan alamat HTTPS (`https://username.github.io/elbooth-studio/`).
 
-6 Pilihan Layout Strip:
+---
 
-Classic Strip (3x1), Life4Cuts Quad (4x1), Cute 2x2 Grid, Polaroid Card (1 Foto), Duo Split (2x1), dan Bento Collage (1 Besar + 2 Kecil).
-
-8 Filter Real-Time & Tone Adjustment:
-
-Normal, Warm Film, Vintage Kodak, Soft Pastel, B&W Noir, Cool Cyber, Retro 90s, dan Golden Hour, ditambah slider Brightness, Contrast, dan Saturation.
-
-Tema Frame Media Sosial & Pola Motif:
-
-Frame autentik Instagram, X / Twitter, YouTube, dan TikTok (dilengkapi toggle Light / Dark Mode serta ikon vektor presisi), Ticket Barcode, dan Pop Y2K, lengkap dengan 7 warna dasar dan 8 pola motif bingkai.
-
-Editor Stiker Vektor 3D Modern:
-
-Koleksi stiker vektor 3D glossy siap pakai (Y2K & Aesthetic, 3D Mood & Ekspresi, Glow & Sparkles), kolom input teks/emoji custom, kontrol ukuran & rotasi, efek White Sticker Cut-out (Outline: ON/OFF), serta ekspor Unduh PNG HD.
-
-5 Tema Warna Antarmuka (UI Themes):
-
-Editorial Cream, Matcha Studio, Midnight Darkroom, Sakura Milk, dan Cobalt Blueprint.
-
-🚀 Cara Upload & Hosting ke GitHub Pages
-
-Buat Repositori Baru di GitHub:
-
-Buka github.com/new dan beri nama repositori elbooth-studio.
-
-Unggah Folder & File:
-
-Pastikan struktur folder css/ dan js/ ikut terunggah bersama index.html dan README.md.
-
-Atau jalankan perintah Git berikut melalui terminal di dalam folder elbooth-studio:
-
-git init
-git add .
-git commit -m "Initial modular release: ElBooth Studio"
-git branch -M main
-git remote add origin https://github.com/USERNAME_KAMU/elbooth-studio.git
-git push -u origin main
-
-
-Aktifkan GitHub Pages:
-
-Buka tab Settings > Pages di repositori GitHub kamu.
-
-Pada bagian Build and deployment, pilih Source: Deploy from a branch, pilih branch main dan folder / (root), lalu klik Save.
-
-Tunggu 1–2 menit hingga tautan publik HTTPS aktif (HTTPS wajib digunakan agar browser mengizinkan akses kamera).
+## 🛠️ Teknologi yang Digunakan
+- **HTML5 & HTML5 Canvas 2D API** (komposisi gambar resolusi tinggi & rendering vektor)
+- **CSS3 Variables & Tailwind CSS (CDN)**
+- **Vanilla JavaScript (ES6+ Modular)**
+- **WebRTC MediaDevices API** (akses kamera *live*)
+- **Google Fonts & Lucide Icons**
