@@ -1,0 +1,174 @@
+/* ==========================================================================
+ELBOOTH STUDIO — MODULAR STYLESHEET
+Berisi CSS Variables untuk 5 tema antarmuka, latar grid editorial, & animasi
+========================================================================== */
+
+:root, [data-theme="cream"] {
+--bg-paper: #F5F4EF;
+--bg-surface: #FFFFFF;
+--bg-subtle: #EBE9E1;
+--accent-primary: #D95D39;
+--accent-primary-hover: #B84A2A;
+--accent-secondary: #3B5249;
+--accent-secondary-soft: #E5ECE8;
+--text-main: #242320;
+--border-color: #E2DFD7;
+--grid-line: rgba(36, 35, 32, 0.045);
+--header-glass: rgba(245, 244, 239, 0.9);
+}
+
+[data-theme="matcha"] {
+--bg-paper: #EDF2EC;
+--bg-surface: #FAFDF9;
+--bg-subtle: #E0EAE0;
+--accent-primary: #2D6A4F;
+--accent-primary-hover: #1B4332;
+--accent-secondary: #D4A373;
+--accent-secondary-soft: #F6EFE6;
+--text-main: #1B2A22;
+--border-color: #D2DFD3;
+--grid-line: rgba(27, 42, 34, 0.05);
+--header-glass: rgba(237, 242, 236, 0.9);
+}
+
+[data-theme="midnight"] {
+--bg-paper: #121417;
+--bg-surface: #1C1F24;
+--bg-subtle: #262A32;
+--accent-primary: #FF6B4A;
+--accent-primary-hover: #E55636;
+--accent-secondary: #4ECDC4;
+--accent-secondary-soft: rgba(78, 205, 196, 0.14);
+--text-main: #F3F4F6;
+--border-color: #2E333D;
+--grid-line: rgba(255, 255, 255, 0.04);
+--header-glass: rgba(18, 20, 23, 0.9);
+}
+
+[data-theme="sakura"] {
+--bg-paper: #FDF4F5;
+--bg-surface: #FFFFFF;
+--bg-subtle: #F7E5E8;
+--accent-primary: #D6456B;
+--accent-primary-hover: #B53456;
+--accent-secondary: #4A2545;
+--accent-secondary-soft: #F3E8F1;
+--text-main: #331D2C;
+--border-color: #EED5DA;
+--grid-line: rgba(214, 69, 107, 0.05);
+--header-glass: rgba(253, 244, 245, 0.9);
+}
+
+[data-theme="cobalt"] {
+--bg-paper: #EEF3FA;
+--bg-surface: #FFFFFF;
+--bg-subtle: #E1E9F5;
+--accent-primary: #2563EB;
+--accent-primary-hover: #1D4ED8;
+--accent-secondary: #1E293B;
+--accent-secondary-soft: #E2E8F0;
+--text-main: #0F172A;
+--border-color: #CBD5E1;
+--grid-line: rgba(37, 99, 235, 0.06);
+--header-glass: rgba(238, 243, 250, 0.9);
+}
+
+/* Latar kertas grid editorial dinamis */
+body {
+background-color: var(--bg-paper);
+background-image:
+linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+background-size: 24px 24px;
+color: var(--text-main);
+transition: background-color 0.25s ease, color 0.25s ease;
+-webkit-tap-highlight-color: transparent;
+}
+
+.header-glass {
+background-color: var(--header-glass);
+}
+
+/* Scrollbar rapi & minimalis */
+::-webkit-scrollbar {
+width: 6px;
+height: 6px;
+}
+::-webkit-scrollbar-track {
+background: transparent;
+}
+::-webkit-scrollbar-thumb {
+background: var(--border-color);
+border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+background: var(--accent-primary);
+}
+
+/* Custom Range Slider */
+input[type="range"] {
+-webkit-appearance: none;
+appearance: none;
+background: transparent;
+cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+height: 5px;
+border-radius: 999px;
+background: var(--border-color);
+}
+input[type="range"]::-webkit-slider-thumb {
+-webkit-appearance: none;
+appearance: none;
+width: 16px;
+height: 16px;
+border-radius: 50%;
+background: var(--text-main);
+margin-top: -5.5px;
+border: 2px solid var(--bg-surface);
+box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+transition: transform 0.15s ease, background-color 0.15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+transform: scale(1.15);
+background: var(--accent-primary);
+}
+
+/* Efek Flash Kamera */
+@keyframes cameraFlash {
+0% { opacity: 0.95; }
+100% { opacity: 0; }
+}
+.animate-flash {
+animation: cameraFlash 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Seleksi stiker interaktif */
+.sticker-item {
+user-select: none;
+touch-action: none;
+cursor: grab;
+transition: filter 0.15s ease;
+}
+.sticker-item:active {
+cursor: grabbing;
+}
+.sticker-selected {
+outline: 2px dashed var(--accent-primary);
+outline-offset: 4px;
+border-radius: 10px;
+}
+
+/* Efek White Sticker Cut-out Outline */
+.sticker-cutout {
+filter:
+drop-shadow(2px 0 0 #FFFFFF)
+drop-shadow(-2px 0 0 #FFFFFF)
+drop-shadow(0 2px 0 #FFFFFF)
+drop-shadow(0 -2px 0 #FFFFFF)
+drop-shadow(1.5px 1.5px 0 #FFFFFF)
+drop-shadow(-1.5px -1.5px 0 #FFFFFF)
+drop-shadow(1.5px -1.5px 0 #FFFFFF)
+drop-shadow(-1.5px 1.5px 0 #FFFFFF)
+drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+}

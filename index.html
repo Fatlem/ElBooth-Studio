@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElBooth Studio — Photobooth Kreatif & Editor Stiker</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans, Caveat, Playfair Display, Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            handwriting: ['"Caveat"', 'cursive'],
+            serif: ['"Playfair Display"', 'serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            paper: 'var(--bg-paper)',
+            surface: 'var(--bg-surface)',
+            subtle: 'var(--bg-subtle)',
+            terracotta: 'var(--accent-primary)',
+            terracottaDark: 'var(--accent-primary-hover)',
+            sage: 'var(--accent-secondary)',
+            sageLight: 'var(--accent-secondary-soft)',
+            charcoal: 'var(--text-main)',
+            stoneBorder: 'var(--border-color)',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-terracotta selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Hidden File Input untuk Upload Foto -->
+  <input type="file" id="upload-photo-input" accept="image/*" multiple class="hidden" />
+  <input type="file" id="retake-upload-input" accept="image/*" class="hidden" />
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 header-glass backdrop-blur-md border-b border-stoneBorder px-4 lg:px-6 py-3 transition-colors">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-charcoal text-paper flex items-center justify-center shadow-sm">
+          <i data-lucide="aperture" class="w-5 h-5 text-terracotta"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg tracking-tight text-charcoal leading-none">ElBooth Studio</h1>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-sageLight text-sage font-bold border border-sage/20">Edition '26</span>
+          </div>
+          <p class="text-xs text-charcoal/60 hidden xl:block mt-0.5">Studio foto analog-digital, frame bermotif & editor stiker</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Theme Switcher -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center bg-subtle p-1 rounded-xl border border-stoneBorder">
+          <button id="mode-camera-btn" onclick="switchStageMode('camera')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-surface text-charcoal shadow-sm">
+            <i data-lucide="camera" class="w-3.5 h-3.5 text-terracotta"></i>
+            <span>Sesi Foto</span>
+          </button>
+          <button id="mode-preview-btn" onclick="switchStageMode('preview')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-charcoal/70 hover:text-charcoal">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Edit & Hias Strip</span>
+            <span id="captured-badge" class="ml-1 px-1.5 py-0.2 bg-terracotta text-white text-[10px] rounded-full">0/3</span>
+          </button>
+        </div>
+
+        <!-- UI Theme Switcher Pills -->
+        <div class="flex items-center gap-1.5 bg-subtle px-2.5 py-1.5 rounded-xl border border-stoneBorder" title="Ganti Tema Warna Website">
+          <i data-lucide="palette" class="w-3.5 h-3.5 text-charcoal/60 mr-0.5 hidden sm:inline"></i>
+          <div id="ui-theme-switcher" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Primary Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="resetAllPhotos()" title="Ulangi Sesi Foto" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-surface hover:bg-subtle text-charcoal border border-stoneBorder transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset Foto</span>
+        </button>
+        <button onclick="downloadFinalStrip()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-terracotta hover:bg-terracottaDark text-white shadow-sm transition active:scale-[0.98]">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Unduh PNG HD</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Studio Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- PANEL KIRI: LAYOUT & FILTER KAMERA -->
+    <aside class="lg:col-span-3 flex flex-col gap-4 order-2 lg:order-1">
+      <section class="bg-surface rounded-2xl border border-stoneBorder p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="layout-grid" class="w-4 h-4 text-terracotta"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-charcoal">1. Pilih Layout Strip</h2>
+          </div>
+          <span id="layout-slot-info" class="text-[11px] font-mono text-charcoal/60 bg-paper px-2 py-0.5 rounded-md border border-stoneBorder">3 Foto</span>
+        </div>
+        <div id="layout-grid" class="grid grid-cols-2 gap-2"></div>
+      </section>
+
+      <section class="bg-surface rounded-2xl border border-stoneBorder p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-sage"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-charcoal">2. Filter & Tone Warna</h2>
+          </div>
+          <button onclick="resetAdjustments()" class="text-[11px] text-terracotta hover:underline font-medium">Reset Tone</button>
+        </div>
+
+        <div id="filter-presets" class="grid grid-cols-2 gap-1.5 mb-4"></div>
+
+        <div class="space-y-3 pt-3 border-t border-stoneBorder/70">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-charcoal/75 font-medium">Brightness</span>
+              <span id="val-brightness" class="font-mono text-[11px] text-charcoal/60">100%</span>
+            </div>
+            <input type="range" id="slider-brightness" min="60" max="150" value="100" class="w-full" oninput="updateToneAdjustment('brightness', this.value)">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-charcoal/75 font-medium">Contrast</span>
+              <span id="val-contrast" class="font-mono text-[11px] text-charcoal/60">100%</span>
+            </div>
+            <input type="range" id="slider-contrast" min="60" max="160" value="100" class="w-full" oninput="updateToneAdjustment('contrast', this.value)">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-charcoal/75 font-medium">Saturation</span>
+              <span id="val-saturation" class="font-mono text-[11px] text-charcoal/60">100%</span>
+            </div>
+            <input type="range" id="slider-saturation" min="0" max="180" value="100" class="w-full" oninput="updateToneAdjustment('saturation', this.value)">
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- PANEL TENGAH: LIVE STAGE / PREVIEW STRIP -->
+    <section class="lg:col-span-5 flex flex-col items-center order-1 lg:order-2">
+      <!-- STAGE A: KAMERA LIVE VIEWFINDER -->
+      <div id="camera-stage" class="w-full bg-surface rounded-2xl border border-stoneBorder p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stoneBorder/70">
+          <div class="flex items-center gap-1 bg-paper p-1 rounded-xl border border-stoneBorder">
+            <span class="text-[11px] font-semibold text-charcoal/60 px-2 flex items-center gap-1">
+              <i data-lucide="timer" class="w-3.5 h-3.5"></i> Timer:
+            </span>
+            <button onclick="setTimer(0)" data-timer="0" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Instant</button>
+            <button onclick="setTimer(3)" data-timer="3" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-charcoal text-surface">3s</button>
+            <button onclick="setTimer(5)" data-timer="5" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">5s</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="mirror-btn" onclick="toggleMirror()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-paper hover:bg-subtle text-charcoal border border-stoneBorder transition" title="Balik Horizontal (Mirror)">
+              <i data-lucide="flip-horizontal" class="w-3.5 h-3.5 text-terracotta"></i>
+              <span>Mirror: ON</span>
+            </button>
+            <button onclick="triggerUploadPhotos()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sageLight hover:opacity-85 text-sage border border-sage/30 transition" title="Unggah foto dari galeri">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>Upload</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="relative w-full aspect-[4/3] bg-[#1A1918] rounded-xl overflow-hidden border border-stoneBorder shadow-inner flex items-center justify-center">
+          <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100 transition-all duration-200"></video>
+          
+          <div id="camera-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-[#242320] text-paper">
+            <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center mb-3">
+              <i data-lucide="camera-off" class="w-6 h-6 text-terracotta"></i>
+            </div>
+            <h3 class="font-semibold text-sm mb-1">Kamera Tidak Terdeteksi atau Izin Ditolak</h3>
+            <p class="text-xs text-paper/70 max-w-xs mb-4">Kamu tetap bisa berkreasi! Unggah foto dari perangkatmu atau aktifkan izin kamera di browser.</p>
+            <div class="flex gap-2">
+              <button onclick="initCamera()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 transition">Coba Kamera Lagi</button>
+              <button onclick="triggerUploadPhotos()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-terracotta hover:bg-terracottaDark text-white transition">Upload Foto</button>
+            </div>
+          </div>
+
+          <!-- Rule of Thirds Grid -->
+          <div class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-20">
+            <div class="border-r border-b border-white/60"></div>
+            <div class="border-r border-b border-white/60"></div>
+            <div class="border-b border-white/60"></div>
+            <div class="border-r border-b border-white/60"></div>
+            <div class="border-r border-b border-white/60"></div>
+            <div class="border-b border-white/60"></div>
+            <div class="border-r border-white/60"></div>
+            <div class="border-r border-white/60"></div>
+            <div></div>
+          </div>
+
+          <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-sm text-white text-[11px] font-medium flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-terracotta animate-pulse"></span>
+            <span id="active-filter-label">Normal</span>
+          </div>
+
+          <div id="session-progress-pill" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-sm text-white text-[11px] font-mono">
+            Slot 1 / 3
+          </div>
+
+          <div id="countdown-overlay" class="hidden absolute inset-0 bg-black/35 backdrop-blur-[2px] flex flex-col items-center justify-center z-20">
+            <span id="countdown-number" class="text-7xl sm:text-8xl font-bold text-white drop-shadow-lg font-mono">3</span>
+            <span id="countdown-subtext" class="text-xs uppercase tracking-widest text-white/90 mt-2 font-semibold bg-black/40 px-3 py-1 rounded-full">Bersiap...</span>
+          </div>
+
+          <div id="flash-overlay" class="pointer-events-none hidden absolute inset-0 bg-white z-30"></div>
+        </div>
+
+        <div class="bg-paper rounded-xl p-2.5 border border-stoneBorder">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-charcoal/70">Slot Foto Sesi Ini (Klik ikon ulangi untuk retake slot):</span>
+            <button onclick="switchStageMode('preview')" class="text-[11px] font-bold text-terracotta hover:underline flex items-center gap-1">
+              <span>Lihat Hasil Strip</span>
+              <i data-lucide="arrow-right" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <div id="slot-thumbnails" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 pt-1">
+          <button id="shutter-btn" onclick="startPhotoSession()" class="flex-1 max-w-xs py-3 px-5 rounded-2xl bg-charcoal hover:opacity-90 text-surface font-bold text-sm shadow-md flex items-center justify-center gap-2.5 transition active:scale-[0.98]">
+            <div class="w-6 h-6 rounded-full bg-terracotta flex items-center justify-center">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-white"></i>
+            </div>
+            <span id="shutter-btn-text">Mulai Sesi Foto (3x)</span>
+          </button>
+
+          <button id="single-snap-btn" onclick="captureSingleNextSlot()" class="py-3 px-4 rounded-2xl bg-surface hover:bg-subtle text-charcoal border border-stoneBorder font-semibold text-xs shadow-sm flex items-center gap-1.5 transition" title="Ambil 1 foto saja untuk slot berikutnya">
+            <i data-lucide="aperture" class="w-4 h-4 text-terracotta"></i>
+            <span>1 Jepret</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STAGE B: INTERACTIVE STRIP & STICKER STAGE -->
+      <div id="preview-stage" class="hidden w-full bg-surface rounded-2xl border border-stoneBorder p-4 shadow-sm flex flex-col items-center">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-stoneBorder/70">
+          <button onclick="switchStageMode('camera')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-paper hover:bg-subtle text-charcoal border border-stoneBorder transition">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Kembali ke Kamera</span>
+          </button>
+
+          <div class="flex items-center gap-1.5 text-[11px] text-charcoal/65 bg-paper px-2.5 py-1 rounded-lg border border-stoneBorder">
+            <i data-lucide="hand" class="w-3.5 h-3.5 text-terracotta"></i>
+            <span>Geser stiker di atas strip untuk mengatur posisi</span>
+          </div>
+        </div>
+
+        <div class="w-full flex justify-center overflow-x-auto py-2">
+          <div id="strip-interactive-container" class="relative shadow-xl rounded-sm select-none overflow-hidden transition-all duration-200" style="width: 320px;">
+            <canvas id="preview-canvas" class="block w-full h-auto pointer-events-none"></canvas>
+            <div id="sticker-layer" class="absolute inset-0 overflow-hidden"></div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-charcoal/55 mt-3 text-center">
+          Ingin mengulang salah satu foto? Kembali ke tab <strong>Sesi Foto</strong> dan klik tombol retake pada slot foto.
+        </p>
+      </div>
+    </section>
+
+    <!-- PANEL KANAN: FRAME, TEKS & EDITOR STIKER -->
+    <aside class="lg:col-span-4 flex flex-col gap-4 order-3">
+      <section class="bg-surface rounded-2xl border border-stoneBorder p-4 shadow-sm">
+        <div class="flex items-center gap-2 mb-3">
+          <i data-lucide="palette" class="w-4 h-4 text-terracotta"></i>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-charcoal">3. Frame Warna & Motif</h2>
+        </div>
+
+        <div class="mb-3.5">
+          <label class="block text-[11px] font-semibold text-charcoal/70 mb-2">Warna Dasar Frame</label>
+          <div id="frame-colors" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="mb-3.5">
+          <label class="block text-[11px] font-semibold text-charcoal/70 mb-2">Pola / Tekstur Bingkai</label>
+          <div id="frame-patterns" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <div class="pt-3 border-t border-stoneBorder/70 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-[11px] font-semibold text-charcoal/70">Tema Frame Spesial</label>
+              <div id="theme-appearance-toggle" class="hidden items-center bg-paper p-0.5 rounded-lg border border-stoneBorder">
+                <button onclick="setFrameThemeDark(false)" id="btn-frame-light" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface text-charcoal shadow-sm transition">Light</button>
+                <button onclick="setFrameThemeDark(true)" id="btn-frame-dark" class="px-2 py-0.5 rounded-md text-[10px] font-bold text-charcoal/65 transition">Dark</button>
+              </div>
+            </div>
+            <div id="frame-themes" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-charcoal/70 mb-1">Username / Handle</label>
+              <input type="text" id="handle-input" maxlength="24" value="@elbooth.id" placeholder="@username" oninput="updateHandle(this.value)" class="w-full px-3 py-1.5 text-xs rounded-xl bg-paper border border-stoneBorder focus:outline-none focus:border-terracotta transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-charcoal/70 mb-1">Teks Caption</label>
+              <input type="text" id="caption-input" maxlength="32" value="ElBooth Memories ✨" placeholder="Tulis kenanganmu..." oninput="updateCaption(this.value)" class="w-full px-3 py-1.5 text-xs rounded-xl bg-paper border border-stoneBorder focus:outline-none focus:border-terracotta transition" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1 bg-paper p-1 rounded-xl border border-stoneBorder">
+              <button onclick="setCaptionFont('sans')" data-font="sans" class="font-btn px-2.5 py-1 rounded-lg text-xs font-sans font-semibold bg-surface shadow-sm text-charcoal">Modern</button>
+              <button onclick="setCaptionFont('handwriting')" data-font="handwriting" class="font-btn px-2.5 py-1 rounded-lg text-sm font-handwriting font-bold text-charcoal/70">Script</button>
+              <button onclick="setCaptionFont('serif')" data-font="serif" class="font-btn px-2.5 py-1 rounded-lg text-xs font-serif font-semibold text-charcoal/70">Retro</button>
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer select-none bg-paper px-2.5 py-1.5 rounded-xl border border-stoneBorder">
+              <input type="checkbox" id="timestamp-toggle" checked onchange="toggleTimestamp(this.checked)" class="accent-terracotta w-3.5 h-3.5 rounded" />
+              <span class="text-[11px] font-semibold text-charcoal/80">Tanggal</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-surface rounded-2xl border border-stoneBorder p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="smile-plus" class="w-4 h-4 text-sage"></i>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-charcoal">4. Editor Stiker Emoji</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="sticker-outline-btn" onclick="toggleStickerOutline()" title="Efek Outline Putih ala Stiker Tempel" class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-terracotta text-white shadow-sm transition">
+              <i data-lucide="sparkles" class="w-3 h-3"></i>
+              <span>Outline: ON</span>
+            </button>
+            <button onclick="clearAllStickers()" class="text-[11px] text-charcoal/60 hover:text-terracotta font-medium">Hapus</button>
+          </div>
+        </div>
+
+        <div id="emoji-categories" class="flex gap-1 overflow-x-auto pb-2 mb-2 border-b border-stoneBorder/70"></div>
+        <div id="emoji-picker-grid" class="grid grid-cols-6 gap-1.5 max-h-40 overflow-y-auto p-1.5 bg-paper rounded-xl border border-stoneBorder mb-2.5"></div>
+
+        <div class="flex items-center gap-1.5 mb-3">
+          <input type="text" id="custom-emoji-input" maxlength="8" placeholder="Ketik / paste emoji atau teks..." onkeydown="if(event.key==='Enter') addCustomEmojiFromInput()" class="flex-1 px-3 py-1.5 text-xs rounded-xl bg-paper border border-stoneBorder text-charcoal placeholder:text-charcoal/45 focus:outline-none focus:border-terracotta transition" />
+          <button onclick="addCustomEmojiFromInput()" class="px-3 py-1.5 rounded-xl bg-charcoal hover:opacity-90 text-surface text-xs font-semibold transition flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Tempel</span>
+          </button>
+        </div>
+
+        <div id="sticker-inspector" class="bg-paper rounded-xl p-3 border border-stoneBorder transition-opacity">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold text-charcoal flex items-center gap-1.5">
+              <span id="selected-sticker-preview" class="w-5 h-5 inline-flex items-center justify-center text-base">✨</span>
+              <span>Atur Stiker Terpilih</span>
+            </span>
+            <div class="flex items-center gap-1">
+              <button onclick="duplicateSelectedSticker()" title="Duplikat Stiker" class="p-1.5 rounded-lg bg-surface hover:bg-subtle border border-stoneBorder text-charcoal transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteSelectedSticker()" title="Hapus Stiker" class="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-500 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="sticker-controls-body" class="space-y-2.5 opacity-45 pointer-events-none">
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-charcoal/75 font-medium">Ukuran (Scale)</span>
+                <span id="sticker-scale-val" class="font-mono text-charcoal/60">1.0x</span>
+              </div>
+              <input type="range" id="sticker-scale-slider" min="0.4" max="2.8" step="0.1" value="1" class="w-full" oninput="updateSelectedStickerProp('scale', parseFloat(this.value))">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-charcoal/75 font-medium">Rotasi (Putar)</span>
+                <span id="sticker-rotate-val" class="font-mono text-charcoal/60">0°</span>
+              </div>
+              <input type="range" id="sticker-rotate-slider" min="-180" max="180" step="5" value="0" class="w-full" oninput="updateSelectedStickerProp('rotation', parseInt(this.value))">
+            </div>
+          </div>
+          <p id="sticker-empty-hint" class="text-[11px] text-charcoal/55 mt-1">Klik stiker di atas untuk menempelkan ke strip foto.</p>
+        </div>
+      </section>
+    </aside>
+
+  </main>
+
+  <!-- Hidden High-Res Export Canvas -->
+  <canvas id="export-canvas" class="hidden"></canvas>
+
+  <!-- Modular JavaScript Files -->
+  <script src="js/config.js"></script>
+  <script src="js/canvas-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
