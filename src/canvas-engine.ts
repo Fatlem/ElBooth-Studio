@@ -1,19 +1,31 @@
+import { FRAME_COLORS } from './config';
+import { getDecorFrame, type DecorArgs } from './frames';
+import { drawContain, drawFilteredPhoto, get2d, whiteSilhouette } from './filters';
+import { getLoadedSticker } from './stickers-image';
+import { getCurrentFilterString, getCurrentLayout, state, STICKER_BASE, stripDisplayWidth, TEXT_BASE } from './state';
+import type { Layout, ThemeColors } from './types';
+
+type Palette = Required<ThemeColors>;
+
 /* ==========================================================================
    ELBOOTH STUDIO — CANVAS COMPOSITION & VECTOR UI ENGINE
    Menangani rendering strip foto, tema media sosial, barcode, pola, & export HD
    ========================================================================== */
 
-function composeStripToCanvas(canvas, includeStickers = false) {
+export function composeStripToCanvas(canvas: HTMLCanvasElement, includeStickers = false): void {
   const layout = getCurrentLayout();
-  const colorObj = FRAME_COLORS.find(c => c.id === state.frameColorId) || FRAME_COLORS[0];
+  const colorObj = FRAME_COLORS.find(c => c.id === state.frameColorId) ?? FRAME_COLORS[0]!;
   const themeId = state.frameThemeId || 'classic';
   const isSocial = ['instagram', 'twitter', 'youtube', 'tiktok'].includes(themeId);
 
-  const effectiveColors = isSocial
+  const decor = getDecorFrame(themeId);
+
+  const baseColors: ThemeColors = decor ? decor.colors : isSocial
     ? (state.frameThemeDark
         ? { bg: '#0A0A0A', text: '#F5F5F5', subText: '#A3A3A3', border: '#262626', accent: '#3897F0', card: '#171717' }
         : { bg: '#FFFFFF', text: '#111827', subText: '#6B7280', border: '#E5E7EB', accent: '#3897F0', card: '#F3F4F6' })
     : colorObj;
+  const effectiveColors: Palette = { subText: baseColors.text, border: baseColors.accent, card: baseColors.bg, ...baseColors };
 
   let extraTop = 0;
   let extraBottom = 0;
@@ -40,24 +52,39 @@ function composeStripToCanvas(canvas, includeStickers = false) {
     extraBottom = 54;
   }
 
+  if (decor) {
+    extraTop = decor.extraTop;
+    extraBottom = decor.extraBottom;
+  }
+
   const totalHeight = layout.height + extraTop + extraBottom;
 
   canvas.width = layout.width;
   canvas.height = totalHeight;
-  const ctx = canvas.getContext('2d');
+  const ctx = get2d(canvas);
 
   // 1. Background Frame Warna Dasar
   ctx.fillStyle = effectiveColors.bg;
   ctx.fillRect(0, 0, layout.width, totalHeight);
 
   // 2. Gambar Pola / Tekstur Bingkai (hanya untuk tema non-sosmed)
-  if (!isSocial) {
+  const decorArgs: DecorArgs = {
+    w: layout.width, h: totalHeight, layout, extraTop, colors: effectiveColors,
+    footerTop: layout.height - layout.footerHeight + extraTop
+  };
+  if (decor) {
+    ctx.save();
+    decor.background?.(ctx, decorArgs);
+    ctx.restore();
+  } else if (!isSocial) {
     drawFramePattern(ctx, layout.width, totalHeight, state.framePatternId, colorObj.accent);
   }
 
   // 2B. Dekorasi Tema Frame Spesial
-  if (themeId !== 'classic') {
-    drawThemeHeaderAndDecor(ctx, layout, totalHeight, extraTop, extraBottom, extraRight, themeId, effectiveColors);
+  if (decor) {
+    // header frame dekoratif digambar setelah foto supaya hiasan berada di atas
+  } else if (themeId !== 'classic') {
+    drawThemeHeaderAndDecor(ctx, layout, totalHeight, extraTop, extraRight, themeId, effectiveColors);
   }
 
   // 3. Gambar Setiap Slot Foto
@@ -65,7 +92,7 @@ function composeStripToCanvas(canvas, includeStickers = false) {
   const rects = layout.getRects(effectiveLayoutW, layout.height, layout.padding, layout.gap, layout.footerHeight);
   rects.forEach((origR, idx) => {
     const r = { x: origR.x, y: origR.y + extraTop, w: origR.w, h: origR.h };
-    const cornerRadius = themeId === 'pop-y2k' ? 22 : (themeId === 'twitter' ? 18 : (themeId === 'instagram' || themeId === 'youtube' ? 2 : 8));
+    const cornerRadius = decor ? Math.min(decor.radius, r.w / 2, r.h / 2) : themeId === 'pop-y2k' ? 22 : (themeId === 'twitter' ? 18 : (themeId === 'instagram' || themeId === 'youtube' ? 2 : 8));
 
     ctx.save();
     roundRectPath(ctx, r.x, r.y, r.w, r.h, cornerRadius);
@@ -73,9 +100,7 @@ function composeStripToCanvas(canvas, includeStickers = false) {
 
     const photo = state.photos[idx];
     if (photo) {
-      ctx.filter = getCurrentFilterString();
-      drawImageCover(ctx, photo, r.x, r.y, r.w, r.h);
-      ctx.filter = 'none';
+      drawFilteredPhoto(ctx, photo, r.x, r.y, r.w, r.h, getCurrentFilterString());
     } else {
       ctx.fillStyle = isSocial ? effectiveColors.card : 'rgba(0,0,0,0.06)';
       ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -159,7 +184,10 @@ function composeStripToCanvas(canvas, includeStickers = false) {
     // Border pada tiap kotak foto
     ctx.save();
     roundRectPath(ctx, r.x, r.y, r.w, r.h, cornerRadius);
-    if (themeId === 'pop-y2k') {
+    if (decor) {
+      ctx.strokeStyle = decor.photoBorder.color;
+      ctx.lineWidth = decor.photoBorder.width;
+    } else if (themeId === 'pop-y2k') {
       ctx.strokeStyle = colorObj.text;
       ctx.lineWidth = 5;
     } else if (isSocial) {
@@ -174,46 +202,50 @@ function composeStripToCanvas(canvas, includeStickers = false) {
   });
 
   // 4. Gambar Footer Typography & UI Bawah sesuai Tema
-  drawFooterTypography(ctx, layout, effectiveColors, extraTop, extraBottom, themeId);
+  if (decor) {
+    ctx.save();
+    decor.header(ctx, decorArgs);
+    decor.footer(ctx, decorArgs);
+    ctx.restore();
+  } else {
+    drawFooterTypography(ctx, layout, effectiveColors, extraTop, themeId);
+  }
 
   // 5. Render Stiker Modern saat Export PNG HD
   if (includeStickers && state.stickers.length > 0) {
-    const displayWidth = layout.width > layout.height ? 440 : 320;
-    const ratio = layout.width / displayWidth;
-    const baseStickerSize = 46 * ratio;
+    const ratio = layout.width / stripDisplayWidth(layout);
+    const size = STICKER_BASE * ratio;
+    const off = 2.5 * ratio;
 
     state.stickers.forEach(stk => {
-      const sx = (stk.xPct / 100) * layout.width;
-      const sy = (stk.yPct / 100) * totalHeight;
-
       ctx.save();
-      ctx.translate(sx, sy);
+      ctx.translate((stk.xPct / 100) * layout.width, (stk.yPct / 100) * totalHeight);
       ctx.rotate((stk.rotation * Math.PI) / 180);
       ctx.scale(stk.scale, stk.scale);
 
       if (stk.stickerId) {
-        const img = getStickerImage(stk.stickerId);
-        if (img && img.complete) {
+        const img = getLoadedSticker(stk.stickerId);
+        if (img) {
           if (state.stickerOutline) {
-            ctx.shadowColor = 'rgba(0,0,0,0.22)';
-            ctx.shadowBlur = 8 * ratio;
+            const white = whiteSilhouette(img, Math.ceil(size * stk.scale));
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.25)';
+            ctx.shadowBlur = 6 * ratio;
             ctx.shadowOffsetY = 4 * ratio;
-            const off = 3.2 * ratio;
-            const offsets = [[-off,0],[off,0],[0,-off],[0,off],[-off,-off],[off,-off],[-off,off],[off,off]];
-            ctx.filter = 'brightness(0) invert(1)';
-            offsets.forEach(([ox, oy]) => {
-              ctx.drawImage(img, -baseStickerSize / 2 + ox, -baseStickerSize / 2 + oy, baseStickerSize, baseStickerSize);
-            });
-            ctx.filter = 'none';
+            ctx.drawImage(white, -size / 2, -size / 2, size, size);
+            ctx.restore();
+            for (let a = 0; a < 16; a++) {
+              const ang = (a * Math.PI) / 8;
+              ctx.drawImage(white, -size / 2 + Math.cos(ang) * off, -size / 2 + Math.sin(ang) * off, size, size);
+            }
           }
-          ctx.drawImage(img, -baseStickerSize / 2, -baseStickerSize / 2, baseStickerSize, baseStickerSize);
+          drawContain(ctx, img, -size / 2, -size / 2, size, size);
         }
       } else {
-        const baseFontSize = 34 * ratio;
-        ctx.font = `700 ${baseFontSize}px "Plus Jakarta Sans", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+        const text = stk.text || '✨';
+        ctx.font = `700 ${TEXT_BASE * ratio}px "Plus Jakarta Sans", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-
         if (state.stickerOutline) {
           ctx.lineJoin = 'round';
           ctx.lineWidth = 6 * ratio;
@@ -221,11 +253,11 @@ function composeStripToCanvas(canvas, includeStickers = false) {
           ctx.shadowColor = 'rgba(0,0,0,0.22)';
           ctx.shadowBlur = 8 * ratio;
           ctx.shadowOffsetY = 4 * ratio;
-          ctx.strokeText(stk.text || '✨', 0, 0);
+          ctx.strokeText(text, 0, 0);
           ctx.shadowColor = 'transparent';
         }
         ctx.fillStyle = '#111827';
-        ctx.fillText(stk.text || '✨', 0, 0);
+        ctx.fillText(text, 0, 0);
       }
 
       ctx.restore();
@@ -233,7 +265,7 @@ function composeStripToCanvas(canvas, includeStickers = false) {
   }
 }
 
-function drawFramePattern(ctx, w, h, patternId, accentColor) {
+function drawFramePattern(ctx: CanvasRenderingContext2D, w: number, h: number, patternId: string, accentColor: string): void {
   if (!patternId || patternId === 'solid') return;
   ctx.save();
   ctx.fillStyle = accentColor;
@@ -301,7 +333,7 @@ function drawFramePattern(ctx, w, h, patternId, accentColor) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate((i * 37 * Math.PI) / 180);
-      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillStyle = colors[i % colors.length]!;
       ctx.fillRect(-7, -3, 14, 6);
       ctx.restore();
     }
@@ -324,7 +356,7 @@ function drawFramePattern(ctx, w, h, patternId, accentColor) {
   ctx.restore();
 }
 
-function drawUserAvatarIcon(ctx, cx, cy, radius, bgColor, iconColor) {
+function drawUserAvatarIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, bgColor: string, iconColor: string): void {
   ctx.save();
   ctx.fillStyle = bgColor;
   ctx.beginPath();
@@ -345,7 +377,7 @@ function drawUserAvatarIcon(ctx, cx, cy, radius, bgColor, iconColor) {
   ctx.restore();
 }
 
-function drawVerifiedCheckmark(ctx, cx, cy, r = 9) {
+function drawVerifiedCheckmark(ctx: CanvasRenderingContext2D, cx: number, cy: number, r = 9): void {
   ctx.save();
   ctx.fillStyle = '#1D9BF0';
   ctx.beginPath();
@@ -364,7 +396,7 @@ function drawVerifiedCheckmark(ctx, cx, cy, r = 9) {
   ctx.restore();
 }
 
-function drawVectorHeart(ctx, cx, cy, size, fill, stroke = null) {
+function drawVectorHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fill: string | null, stroke: string | null = null): void {
   ctx.save();
   ctx.translate(cx, cy);
   const s = size / 24;
@@ -388,7 +420,7 @@ function drawVectorHeart(ctx, cx, cy, size, fill, stroke = null) {
   ctx.restore();
 }
 
-function drawVectorComment(ctx, cx, cy, size, stroke, fill = null) {
+function drawVectorComment(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, stroke: string | null, fill: string | null = null): void {
   ctx.save();
   ctx.translate(cx, cy);
   const r = size * 0.46;
@@ -409,7 +441,7 @@ function drawVectorComment(ctx, cx, cy, size, stroke, fill = null) {
   ctx.restore();
 }
 
-function drawVectorBookmark(ctx, cx, cy, size, stroke, fill = null) {
+function drawVectorBookmark(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, stroke: string | null, fill: string | null = null): void {
   ctx.save();
   ctx.translate(cx, cy);
   const w = size * 0.36;
@@ -434,7 +466,7 @@ function drawVectorBookmark(ctx, cx, cy, size, stroke, fill = null) {
   ctx.restore();
 }
 
-function drawVectorShareArrow(ctx, cx, cy, size, fill) {
+function drawVectorShareArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fill: string): void {
   ctx.save();
   ctx.translate(cx, cy);
   const s = size / 24;
@@ -452,7 +484,7 @@ function drawVectorShareArrow(ctx, cx, cy, size, fill) {
   ctx.restore();
 }
 
-function drawThemeHeaderAndDecor(ctx, layout, totalH, extraTop, extraBottom, extraRight, themeId, colors) {
+function drawThemeHeaderAndDecor(ctx: CanvasRenderingContext2D, layout: Layout, totalH: number, extraTop: number, extraRight: number, themeId: string, colors: Palette): void {
   const w = layout.width;
   const handle = state.handleText || '@elbooth.id';
   const cleanName = handle.replace(/^@/, '') || 'User Name';
@@ -716,7 +748,7 @@ function drawThemeHeaderAndDecor(ctx, layout, totalH, extraTop, extraBottom, ext
   ctx.restore();
 }
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines = 2): void {
   const words = text.split(' ');
   let line = '';
   let lineCount = 0;
@@ -737,7 +769,7 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
   }
 }
 
-function drawFooterTypography(ctx, layout, colorObj, extraTop = 0, extraBottom = 0, themeId = 'classic') {
+function drawFooterTypography(ctx: CanvasRenderingContext2D, layout: Layout, colorObj: Palette, extraTop = 0, themeId = 'classic'): void {
   const footerTop = layout.height - layout.footerHeight + extraTop;
   const centerX = layout.width / 2;
   const centerY = footerTop + layout.footerHeight * 0.42;
@@ -818,7 +850,7 @@ function drawFooterTypography(ctx, layout, colorObj, extraTop = 0, extraBottom =
     ctx.fillStyle = colorObj.subText || '#6B7280';
     ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    ctx.fillText(state.showTimestamp ? dateStr : '21 Sep 2026', pad, footerTop + 20);
+    if (state.showTimestamp) ctx.fillText(dateStr, pad, footerTop + 20);
 
     ctx.strokeStyle = colorObj.border || '#E5E7EB';
     ctx.lineWidth = 1.5;
@@ -929,7 +961,7 @@ function drawFooterTypography(ctx, layout, colorObj, extraTop = 0, extraBottom =
     ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
     const dateTag = state.showTimestamp
       ? ` • ${new Date().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' })}`
-      : ' • 1-28';
+      : '';
     ctx.fillText(`${handle.startsWith('@') ? handle : `@${cleanName}`}${dateTag}`, pad, footerTop + 22);
 
     ctx.font = `400 ${Math.min(fontSize, 18)}px ${fontFamily}`;
@@ -1045,7 +1077,7 @@ function drawFooterTypography(ctx, layout, colorObj, extraTop = 0, extraBottom =
     });
 
     ctx.font = '700 18px "Space Mono", monospace';
-    ctx.fillText('9 8 4 3 1  —  2 0 2 6', centerX, barTop + barH + 22);
+    ctx.fillText(`9 8 4 3 1  —  ${String(new Date().getFullYear()).split('').join(' ')}`, centerX, barTop + barH + 22);
 
     ctx.font = `700 ${Math.min(fontSize, 26)}px ${fontFamily}`;
     ctx.fillText(`${handle} • ${state.caption || 'ElBooth Ticket'}`, centerX, barTop + barH + 56);
@@ -1069,22 +1101,7 @@ function drawFooterTypography(ctx, layout, colorObj, extraTop = 0, extraBottom =
   ctx.restore();
 }
 
-function drawImageCover(ctx, img, x, y, w, h) {
-  const imgRatio = img.width / img.height;
-  const targetRatio = w / h;
-  let sx = 0, sy = 0, sw = img.width, sh = img.height;
-
-  if (imgRatio > targetRatio) {
-    sw = img.height * targetRatio;
-    sx = (img.width - sw) / 2;
-  } else {
-    sh = img.width / targetRatio;
-    sy = (img.height - sh) / 2;
-  }
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-}
-
-function roundRectPath(ctx, x, y, w, h, radius) {
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number): void {
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
   ctx.lineTo(x + w - radius, y);
@@ -1096,17 +1113,4 @@ function roundRectPath(ctx, x, y, w, h, radius) {
   ctx.lineTo(x, y + radius);
   ctx.quadraticCurveTo(x, y, x + radius, y);
   ctx.closePath();
-}
-
-function downloadFinalStrip() {
-  const exportCanvas = document.getElementById('export-canvas');
-  composeStripToCanvas(exportCanvas, true);
-
-  const link = document.createElement('a');
-  link.download = `ElBooth-${state.layoutId}-${Date.now()}.png`;
-  link.href = exportCanvas.toDataURL('image/png', 1.0);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  showToast('Foto strip HD berhasil diunduh! 🎉', 'success');
 }

@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* ==========================================================================
 ELBOOTH STUDIO — MODULAR STYLESHEET
 Berisi CSS Variables untuk 5 tema antarmuka, latar grid editorial, & animasi
@@ -171,4 +175,27 @@ drop-shadow(-1.5px -1.5px 0 #FFFFFF)
 drop-shadow(1.5px -1.5px 0 #FFFFFF)
 drop-shadow(-1.5px 1.5px 0 #FFFFFF)
 drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+}
+/* Tombol slot selalu terlihat (layar sentuh tidak punya hover) */
+.retake-btn { opacity: 0.9; }
+.retake-btn:hover { opacity: 1; }
+
+input[type="range"]::-moz-range-track { height: 5px; border-radius: 999px; background: var(--border-color); }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--text-main); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* HP: cegah auto-zoom iOS saat fokus input, dan hormati area notch */
+@media (pointer: coarse) {
+  input[type="text"], input[type="date"], select { font-size: 16px !important; }
+  input[type="range"] { min-height: 28px; }
+}
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: hidden;
+}
+header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+
+.mobile-nav { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+@media (max-width: 767px) {
+  body { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
